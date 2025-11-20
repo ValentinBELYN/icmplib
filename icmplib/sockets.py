@@ -51,6 +51,11 @@ class ICMPSocket:
         headers. Default to True.
         Only available on Unix systems. Ignored on Windows.
 
+    :type interface: str, optional
+    :param interface: The network interface to bind to (e.g., 'eth0',
+        'wlan0'). By default, the socket is not bound to a specific
+        interface. Only available on Linux. Ignored on macOS and Windows.
+
     :raises SocketPermissionError: If the privileges are insufficient to
         create the socket.
     :raises SocketAddressError: If the requested address cannot be
@@ -74,7 +79,7 @@ class ICMPSocket:
     _ICMP_ECHO_REQUEST       = -1
     _ICMP_ECHO_REPLY         = -1
 
-    def __init__(self, address=None, privileged=True):
+    def __init__(self, address=None, privileged=True, interface=None):
         self._sock = None
         self._address = address
 
@@ -91,6 +96,9 @@ class ICMPSocket:
 
             if address:
                 self._sock.bind((address, 0))
+
+            if interface:
+                self._bind_to_device(interface)
 
         except OSError as err:
             if err.errno in (1, 13, 10013):
@@ -145,6 +153,31 @@ class ICMPSocket:
 
         '''
         raise NotImplementedError
+
+    def _bind_to_device(self, interface):
+        '''
+        Bind the socket to a specific network interface.
+
+        Only available on Linux. Ignored on macOS and Windows.
+
+        '''
+        # Not available on Windows or macOS
+        if PLATFORM_WINDOWS or PLATFORM_MACOS:
+            return
+
+        # Linux uses SO_BINDTODEVICE
+        # SO_BINDTODEVICE requires CAP_NET_RAW capability on Linux
+        # Interface name must be encoded to bytes
+        # Try to get SO_BINDTODEVICE constant, fallback to 25 for compatibility
+        SO_BINDTODEVICE = getattr(socket, "SO_BINDTODEVICE", 25)
+        try:
+            self._sock.setsockopt(
+                socket.SOL_SOCKET,
+                SO_BINDTODEVICE,
+                interface.encode("ascii"),
+            )
+        except (OSError) as err:
+            raise ICMPSocketError(f"Cannot bind to interface {interface}: {err}")
 
     def _checksum(self, data):
         '''
