@@ -189,6 +189,9 @@ class ICMPReply:
     :type code: int
     :param code: The ICMP error code.
 
+    :type payload: bytes
+    :param payload: The payload of the reply.
+
     :type bytes_received: int
     :param bytes_received: The number of bytes received.
 
@@ -197,10 +200,10 @@ class ICMPReply:
 
     '''
     __slots__ = '_source', '_family', '_id', '_sequence', '_type', \
-                '_code', '_bytes_received', '_time'
+                '_code', '_payload', '_bytes_received', '_time'
 
     def __init__(self, source, family, id, sequence, type, code,
-            bytes_received, time):
+            payload, bytes_received, time):
 
         self._source = source
         self._family = family
@@ -208,6 +211,7 @@ class ICMPReply:
         self._sequence = sequence
         self._type = type
         self._code = code
+        self._payload = payload
         self._bytes_received = bytes_received
         self._time = time
 
@@ -286,6 +290,14 @@ class ICMPReply:
 
         '''
         return self._code
+
+    @property
+    def payload(self):
+        '''
+        The payload of the ICMP message.
+
+        '''
+        return self._payload
 
     @property
     def bytes_received(self):

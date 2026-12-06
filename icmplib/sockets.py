@@ -230,6 +230,7 @@ class ICMPSocket:
             sequence=sequence,
             type=type,
             code=code,
+            payload=packet[self._ICMP_PAYLOAD_OFFSET:],
             bytes_received=bytes_received,
             time=current_time)
 
